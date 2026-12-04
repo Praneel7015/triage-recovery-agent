@@ -128,7 +128,16 @@ const PROPERTIES: Property[] = [
   {
     id: "P10",
     statement: `Campaigns never exceed ${MAX_STEPS} ladder steps.`,
-    check: (r) => (r.steps.length > MAX_STEPS ? `${r.steps.length} steps` : null),
+    check: (r) => {
+      // A deferred promise can record a blocked attempt and then a later
+      // execution at the same rung. Those are separate events, but only one
+      // ladder step; enforce the cap against distinct rung indexes.
+      const indexes = new Set(r.steps.map(s => s.stepIndex));
+      const invalid = [...indexes].filter(index => index < 0 || index >= MAX_STEPS);
+      return indexes.size > MAX_STEPS || invalid.length
+        ? `${indexes.size} ladder steps (out-of-range indexes: ${invalid.join(", ") || "none"})`
+        : null;
+    },
   },
   {
     id: "P11",
